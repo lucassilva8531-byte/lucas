@@ -1,0 +1,28 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Painel — Santos Açaí</title>
+<style>*{box-sizing:border-box}body{font:16px sans-serif;background:#0f0712;color:#fff;max-width:600px;margin:auto;padding:16px}.c{border:1px solid #3a2c3f;border-radius:14px;padding:12px;margin-bottom:10px}label{display:block;margin:6px 0;font-size:.85rem;color:#b5a9ba}input,select,textarea{width:100%;padding:10px;border-radius:8px;border:0;font:inherit}input[type=checkbox]{width:20px;height:20px}button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:12px;font-weight:bold;background:#ffc943}.x{background:#4a2233;color:#fff}#s{position:sticky;bottom:8px}</style></head><body>
+<h1>Painel Santos Açaí</h1><div id="login"><p>Só o dono entra. Cole sua chave do GitHub.</p><input type="password" id="t" aria-label="Chave do GitHub"><button id="e">Entrar</button></div><main id="m"></main><p id="msg" role="status"></p>
+<script src="disponibilidade.js"></script><script>
+const API='https://api.github.com/repos/lucassilva8531-byte/lucas';let key='',D=window.CONFIG;try{key=localStorage.chave||''}catch(x){}
+const gh=(u,o={})=>fetch(API+u,{cache:'no-store',...o,headers:{Authorization:'Bearer '+key,Accept:'application/vnd.github+json'}});
+const G={copos:['Copos (tamanhos)',{nome:'Novo copo',preco:25.99,tag:'',creme:false,grande:true,on:true}],sabores:['Sabores',{nome:'Novo sabor',cor:'#7a1f3d',on:true}],frutas:['Frutas inclusas',{nome:'Nova fruta',forma:'uva',on:true}],cremes:['Cremes do trufado',{nome:'Novo creme',forma:'ninho',on:true}],adicionais:['Adicionais',{nome:'Novo adicional',preco:2,forma:'extra',on:true}]};
+const formas={frutas:['morango','banana','uva'],cremes:['ninho','avela'],adicionais:['extra','po','cond','granola','pacoca','confete','banana','morango','uva','choco','ninho','avela']};
+const N={nome:'Nome',preco:'Preço',tag:'Frase curta',creme:'Tem creme (trufado)',grande:'Copo grande no 3D',on:'Aparece no site',cor:'Cor no copo 3D',forma:'Desenho no 3D',whats:'WhatsApp (com 55 e DDD)',endereco:'Endereço',titulo:'Título',destaque:'Título em amarelo',texto:'Texto de abertura',taxa:'Aviso da taxa de entrega',pagamentos:'Formas de pagamento (separe por vírgula)'};
+const esc=v=>String(v).replace(/[<>"&]/g,'');
+function campo(path,k,v,g){const a=`data-p="${path}.${k}"`;
+const f=typeof v=='boolean'?`<input type="checkbox" ${a} ${v?'checked':''}>`:k=='forma'?`<select ${a}>${formas[g].map(o=>`<option ${o==v?'selected':''}>${o}</option>`).join('')}</select>`:k=='texto'||k=='taxa'?`<textarea rows="4" ${a}>${esc(v)}</textarea>`:`<input ${a} type="${k=='preco'?'number':k=='cor'?'color':'text'}" step="0.01" value="${esc(v)}">`;
+return`<label>${N[k]}${f}</label>`}
+function draw(){m.innerHTML=Object.entries(G).map(([g,[t]])=>`<h2>${t}</h2>${D[g].map((o,i)=>`<div class="c">${Object.entries(o).map(([k,v])=>campo(g+'.'+i,k,v,g)).join('')}<button class="x" data-del="${g}.${i}">Excluir</button></div>`).join('')}<button data-add="${g}">+ Adicionar</button>`).join('')+`<h2>Loja e textos</h2><div class="c">${Object.entries(D.loja).map(([k,v])=>campo('loja',k,v)).join('')}</div><button id="s">Salvar no site</button>`}
+m.oninput=ev=>{const el=ev.target,p=el.dataset.p.split('.'),k=p.pop(),o=p.reduce((x,y)=>x[y],D);o[k]=el.type=='checkbox'?el.checked:el.type=='number'?+el.value:esc(el.value)};
+m.onclick=async ev=>{const b=ev.target;
+if(b.dataset.add){D[b.dataset.add].push({...G[b.dataset.add][1]});draw()}
+if(b.dataset.del){if(b.dataset.ok){const[g,i]=b.dataset.del.split('.');D[g].splice(i,1);draw()}else{b.dataset.ok=1;b.textContent='Toque de novo para excluir'}}
+if(b.id=='s'){if(Object.keys(G).some(g=>D[g].some(o=>!o.nome||('preco'in o&&!(o.preco>0))))){msg.textContent='Há item sem nome ou preço.';return}
+msg.textContent='Salvando…';try{D.v=Date.now();const f=await(await gh('/contents/disponibilidade.js')).json();
+const bytes=new TextEncoder().encode('window.CONFIG='+JSON.stringify(D)+';\n');
+const r=await gh('/contents/disponibilidade.js',{method:'PUT',body:JSON.stringify({message:'Atualiza cardápio',sha:f.sha,content:btoa(String.fromCharCode(...bytes))})});
+msg.textContent=r.ok?'Salvo! O site atualiza em alguns minutos.':'Não salvou (erro '+r.status+'). Confira a permissão da chave.'}catch(x){msg.textContent='Sem conexão. Nada foi salvo.'}}};
+async function entrar(){msg.textContent='Entrando…';try{const r=await gh(''),j=await r.json();if(!r.ok||!j.permissions?.push)throw 0;
+const f=await gh('/contents/disponibilidade.js');if(f.ok){const j2=await f.json(),txt=new TextDecoder().decode(Uint8Array.from(atob(j2.content.replace(/\n/g,'')),c=>c.charCodeAt(0)));D=JSON.parse(txt.slice(txt.indexOf('=')+1).trim().replace(/;$/,''))}
+try{localStorage.chave=key}catch(x){}login.remove();msg.textContent='';draw()}catch(x){msg.textContent='Chave sem acesso.'}}
+e.onclick=()=>{key=t.value.trim();entrar()};if(key)entrar();
+</script></body></html>
